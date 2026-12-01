@@ -456,36 +456,36 @@ Mappings:
   # Ubuntu 22.04 arm64 AMIs
   AMIRegionMap:
     ap-northeast-1:
-      AMIID: ami-058013ead35756db9
+      AMIID: ami-0d036056d497af355
     ap-northeast-2:
-      AMIID: ami-0929f2ca1ca2cb360
+      AMIID: ami-0cf45743d6cd92140
     ap-northeast-3:
-      AMIID: ami-0f13f8651267703fa
+      AMIID: ami-03638e084f04b1d41
     ap-south-1:
-      AMIID: ami-0ddbde802a7e63160
+      AMIID: ami-005681ff72d293aa3
     ap-southeast-1:
-      AMIID: ami-00aad785da98b1712
+      AMIID: ami-02af740b16851ed98
     ap-southeast-2:
-      AMIID: ami-0cb34c2908b4319f7
+      AMIID: ami-03b4297bb102e8b46
     ca-central-1:
-      AMIID: ami-0d4242490aedfb09d
+      AMIID: ami-0540f627338f3cb04
     eu-central-1:
-      AMIID: ami-0e61fa0475e5cdf7d
+      AMIID: ami-0b1e965b2f3f7eee9
     eu-north-1:
-      AMIID: ami-00206433c6d5ede13
+      AMIID: ami-0dcf00d2e00ca0da1
     eu-west-1:
-      AMIID: ami-0b583f82e876e016c
+      AMIID: ami-01ed05b45379016e7
     eu-west-2:
-      AMIID: ami-04c030a301180ff5d
+      AMIID: ami-0a001e52960f3c794
     eu-west-3:
-      AMIID: ami-0bf754104e8c1f644
+      AMIID: ami-017d8660fa664ab7e
     sa-east-1:
-      AMIID: ami-0451448694eaff49a
+      AMIID: ami-00651ca788c21b74d
     us-east-1:
-      AMIID: ami-0b4bd73825cba9663
+      AMIID: ami-0c1728d41fba78803
     us-east-2:
-      AMIID: ami-076cf0fb251ab32fd
+      AMIID: ami-0989666c68bfce18a
     us-west-1:
-      AMIID: ami-0f9007b2c4b36c874
+      AMIID: ami-07ac161a446059296
     us-west-2:
-      AMIID: ami-009a456dbbce26032
+      AMIID: ami-0c7f3392763ffaf9c
