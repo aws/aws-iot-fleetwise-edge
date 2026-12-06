@@ -19,10 +19,13 @@
 #include "aws/iotfleetwise/RemoteDiagnosticDataSource.h"
 #include "aws/iotfleetwise/SignalTypes.h"
 #include "aws/iotfleetwise/VehicleDataSourceTypes.h"
+#include <boost/filesystem.hpp>
 #include <boost/none.hpp>
 #include <boost/optional/optional.hpp>
+#include <chrono>
 #include <cstdint>
 #include <functional>
+#include <future>
 #include <gtest/gtest.h>
 #include <memory>
 #include <ostream>
@@ -36,6 +39,23 @@ namespace Aws
 {
 namespace IoTFleetWise
 {
+
+/** @brief Number of sockets currently open in this process */
+static size_t
+countOpenSockets()
+{
+    size_t count = 0;
+    for ( const auto &entry : boost::filesystem::directory_iterator( "/proc/self/fd" ) )
+    {
+        boost::system::error_code error;
+        auto target = boost::filesystem::read_symlink( entry.path(), error );
+        if ( ( !error ) && ( target.string().rfind( "socket:", 0 ) == 0 ) )
+        {
+            count++;
+        }
+    }
+    return count;
+}
 
 class UDSTemplateInterfaceTest : public ::testing::Test
 {
@@ -654,6 +674,67 @@ TEST_F( UDSTemplateInterfaceTest, InvalidDTCQueryParametersForSnapshotQuery )
     params.push_back( std::move( recordNumber ) );
 
     ASSERT_EQ( mUdsModule->DTC_QUERY( 0x1234, 0x03, params ), FetchErrorCode::UNSUPPORTED_PARAMETERS );
+}
+
+/** @brief
+ * A request to an ECU that does not answer fails in receivePDU after the P2 timeout. The ISO-TP socket opened for that
+ * request must be closed on that error path, as it is on the success path.
+ */
+TEST_F( UDSTemplateInterfaceTest, UnansweredRequestClosesSocket )
+{
+    EcuConfig silentEcu;
+    silentEcu.targetAddress = 1;
+    silentEcu.canBus = mCanInterfaceName;
+    silentEcu.ecuName = "SILENT";
+    silentEcu.functionalAddress = 0x7DF;
+    silentEcu.physicalRequestID = 0x6A1;
+    silentEcu.physicalResponseID = 0x6A9;
+    EcuConfig answeringEcu = silentEcu;
+    answeringEcu.targetAddress = 2;
+    answeringEcu.ecuName = "ANSWERING";
+    answeringEcu.physicalRequestID = 0x6A2;
+    answeringEcu.physicalResponseID = 0x6AA;
+
+    ExampleUDSInterface udsInterface( { silentEcu, answeringEcu } );
+    ASSERT_TRUE( udsInterface.start() );
+
+    // Only the second ECU answers. Requests are executed in order, so when its response arrives, the request to the
+    // silent ECU has already failed.
+    ISOTPOverCANSenderReceiverOptions responderOptions;
+    responderOptions.mSocketCanIFName = mCanInterfaceName;
+    responderOptions.mSourceCANId = answeringEcu.physicalResponseID;
+    responderOptions.mDestinationCANId = answeringEcu.physicalRequestID;
+    responderOptions.mP2TimeoutMs = 30000;
+    ISOTPOverCANSenderReceiver responder( responderOptions );
+    ASSERT_TRUE( responder.connect() );
+    const auto socketsBeforeRequests = countOpenSockets();
+    std::vector<uint8_t> rxPDUData;
+    std::thread responderThread( &phySenderReceiverSendPDU, std::ref( responder ), std::ref( rxPDUData ) );
+
+    udsInterface.readDTCInfo(
+        silentEcu.targetAddress,
+        UDSSubFunction::DTC_BY_STATUS_MASK,
+        UDSStatusMask::CONFIRMED_DTC,
+        []( const DTCResponse & ) {},
+        "silent" );
+    std::promise<void> answered;
+    auto answeredFuture = answered.get_future();
+    udsInterface.readDTCInfo(
+        answeringEcu.targetAddress,
+        UDSSubFunction::DTC_BY_STATUS_MASK,
+        UDSStatusMask::CONFIRMED_DTC,
+        [&answered]( const DTCResponse & ) {
+            answered.set_value();
+        },
+        "answering" );
+    auto status = answeredFuture.wait_for( std::chrono::seconds( 40 ) );
+    responderThread.join();
+    ASSERT_EQ( status, std::future_status::ready );
+
+    ASSERT_EQ( countOpenSockets(), socketsBeforeRequests );
+
+    responder.disconnect();
+    udsInterface.stop();
 }
 
 } // namespace IoTFleetWise

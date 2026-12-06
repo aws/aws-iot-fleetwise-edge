@@ -75,6 +75,7 @@ ISOTPOverCANSenderReceiver::connect()
     if ( ( retOptFlag < 0 ) || ( retFrameCtrFlag < 0 ) )
     {
         FWE_LOG_ERROR( "Failed to set ISO-TP socket option flags" );
+        close( mSocket );
         return false;
     }
     // CAN PF and Interface Index

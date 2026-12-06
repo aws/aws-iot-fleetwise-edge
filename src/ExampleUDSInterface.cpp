@@ -221,6 +221,7 @@ ExampleUDSInterface::executeRequest( std::vector<uint8_t> &sendPDU, int32_t targ
         if ( !phyInfo.isotpSenderReceiver->sendPDU( sendPDU ) )
         {
             FWE_LOG_ERROR( "Unable to send PDU" );
+            phyInfo.isotpSenderReceiver->disconnect();
             return false;
         }
 
@@ -228,6 +229,7 @@ ExampleUDSInterface::executeRequest( std::vector<uint8_t> &sendPDU, int32_t targ
         {
             FWE_LOG_ERROR( "Failed to receive PDU for Physical Address " +
                            std::to_string( phyInfo.communicationParams.physicalRequestID ) );
+            phyInfo.isotpSenderReceiver->disconnect();
             return false;
         }
 
