@@ -4,9 +4,15 @@
 #include "CollectionSchemeManagerMock.h"
 #include "CollectionSchemeManagerTest.h" // IWYU pragma: associated
 #include "RawDataBufferManagerSpy.h"
+#include "Testing.h"
 #include "aws/iotfleetwise/CANInterfaceIDTranslator.h"
 #include "aws/iotfleetwise/CheckinSender.h"
+#include "aws/iotfleetwise/Clock.h"
+#include "aws/iotfleetwise/ClockHandler.h"
+#include "aws/iotfleetwise/CollectionInspectionEngine.h"
 #include "aws/iotfleetwise/RawDataManager.h"
+#include "collection_schemes.pb.h"
+#include "common_types.pb.h"
 #include <boost/optional/optional.hpp>
 #include <cstdio>
 #include <functional>
@@ -263,6 +269,80 @@ TEST( CollectionSchemeManager, InspectionMatrixExtractorConditionDataTest )
         ASSERT_EQ( conditionData.metadata.decoderID, collectionScheme->getDecoderManifestID() );
         ASSERT_EQ( conditionData.metadata.collectionSchemeID, collectionScheme->getCollectionSchemeID() );
     }
+}
+
+/** @brief
+ * A condition whose only signal reference is inside a window function, e.g. last_window_avg(signal(1)) > 20.0, has
+ * no SIGNAL node, but it still depends on signal data and must be re-evaluated whenever the window is updated.
+ * The collection scheme is decoded from protobuf, extracted into an inspection matrix and handed to the inspection
+ * engine, as on a vehicle.
+ */
+TEST( InspectionMatrixExtractorTest, WindowFunctionOnlyConditionIsReevaluated )
+{
+    const SignalID signalID = 1;
+    const uint32_t fixedWindowPeriodMs = 1000;
+    std::shared_ptr<const Clock> clock = ClockHandler::getClock();
+
+    // Condition: LAST_WINDOW_AVG(signal(1)) > 20.0
+    Schemas::CollectionSchemesMsg::CollectionScheme scheme;
+    scheme.set_campaign_sync_id( "arn:1/window-only-condition" );
+    scheme.set_decoder_manifest_sync_id( "DM1" );
+    scheme.set_expiry_time_ms_epoch( clock->systemTimeSinceEpochMs() + 60 * 1000 );
+    auto *conditionBasedCollectionScheme = scheme.mutable_condition_based_collection_scheme();
+    conditionBasedCollectionScheme->set_condition_minimum_interval_ms( 0 );
+    conditionBasedCollectionScheme->set_condition_language_version( 1 );
+    conditionBasedCollectionScheme->set_condition_trigger_mode(
+        Schemas::CollectionSchemesMsg::ConditionBasedCollectionScheme_ConditionTriggerMode_TRIGGER_ALWAYS );
+    auto *rootOperator = conditionBasedCollectionScheme->mutable_condition_tree()->mutable_node_operator();
+    rootOperator->set_operator_( Schemas::CommonTypesMsg::ConditionNode_NodeOperator_Operator_COMPARE_BIGGER );
+    auto *windowFunction = rootOperator->mutable_left_child()->mutable_node_function()->mutable_window_function();
+    windowFunction->set_signal_id( signalID );
+    windowFunction->set_window_type(
+        Schemas::CommonTypesMsg::ConditionNode_NodeFunction_WindowFunction_WindowType_LAST_WINDOW_AVG );
+    rootOperator->mutable_right_child()->set_node_double_value( 20.0 );
+    auto *signalInformation = scheme.add_signal_information();
+    signalInformation->set_signal_id( signalID );
+    signalInformation->set_sample_buffer_size( 50 );
+    signalInformation->set_minimum_sample_period_ms( 0 );
+    signalInformation->set_fixed_window_period_ms( fixedWindowPeriodMs );
+    signalInformation->set_condition_only_signal( false );
+
+    auto collectionScheme = std::make_shared<CollectionSchemeIngestion>(
+#ifdef FWE_FEATURE_VISION_SYSTEM_DATA
+        std::make_shared<CollectionSchemeIngestion::PartialSignalIDLookup>()
+#endif
+    );
+    collectionScheme->copyData( std::make_shared<Schemas::CollectionSchemesMsg::CollectionScheme>( scheme ) );
+    ASSERT_TRUE( collectionScheme->build() );
+
+    CANInterfaceIDTranslator canIDTranslator;
+    CollectionSchemeManagerWrapper collectionSchemeManager(
+        nullptr, canIDTranslator, std::make_shared<CheckinSender>( nullptr ), "DM1" );
+    collectionSchemeManager.setDecoderManifest( std::make_shared<IDecoderManifestTest>( "DM1" ) );
+    collectionSchemeManager.setCollectionSchemeList( std::make_shared<ICollectionSchemeListTest>(
+        std::vector<std::shared_ptr<ICollectionScheme>>{ collectionScheme } ) );
+    ASSERT_TRUE( collectionSchemeManager.updateMapsandTimeLine( clock->timeSinceEpoch() ) );
+    auto inspectionMatrix = std::make_shared<InspectionMatrix>();
+    FetchMatrix fetchMatrix;
+    collectionSchemeManager.matrixExtractor( *inspectionMatrix, fetchMatrix );
+    ASSERT_EQ( inspectionMatrix->conditions.size(), 1 );
+
+    CollectionInspectionEngine engine( nullptr );
+    TimePoint timestamp = { 160000000, 100 };
+    engine.onChangeInspectionMatrix( inspectionMatrix, timestamp );
+    uint32_t waitTimeMs = 0;
+    ASSERT_EQ( engine.collectNextDataToSend( timestamp, waitTimeMs ).triggeredCollectionSchemeData, nullptr );
+
+    // A value of 40.0 every 100 ms, so every completed window has an average of 40.0, which is bigger than 20.0
+    bool triggered = false;
+    for ( uint32_t i = 0; ( i < 30 ) && ( !triggered ); i++ )
+    {
+        timestamp += 100;
+        engine.addNewSignal<double>( signalID, DEFAULT_FETCH_REQUEST_ID, timestamp, timestamp.monotonicTimeMs, 40.0 );
+        engine.evaluateConditions( timestamp );
+        triggered = engine.collectNextDataToSend( timestamp, waitTimeMs ).triggeredCollectionSchemeData != nullptr;
+    }
+    ASSERT_TRUE( triggered );
 }
 
 static void

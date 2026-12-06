@@ -205,9 +205,10 @@ buildExpressionNodeMapAndVector( const ExpressionNode *expressionNode,
     index++;
     expressionNodes.push_back( expressionNode );
 
-    if ( expressionNode->nodeType == ExpressionNodeType::SIGNAL )
+    if ( ( expressionNode->nodeType == ExpressionNodeType::SIGNAL ) ||
+         ( expressionNode->nodeType == ExpressionNodeType::WINDOW_FUNCTION ) )
     {
-        // If at least one of the nodes is a signal value, condition is not static
+        // If at least one of the nodes is a signal value or a window function over a signal, condition is not static
         isStaticCondition = false;
     }
 
