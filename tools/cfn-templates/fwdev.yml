@@ -235,75 +235,75 @@ Mappings:
   # Ubuntu 22.04 arm64 AMIs
   AMIRegionMapArm64:
     ap-northeast-1:
-      AMIID: ami-058013ead35756db9
+      AMIID: ami-0f5809e6c5b155b1f
     ap-northeast-2:
-      AMIID: ami-0929f2ca1ca2cb360
+      AMIID: ami-002569dca22afa256
     ap-northeast-3:
-      AMIID: ami-0f13f8651267703fa
+      AMIID: ami-023b73f3e9d3d7569
     ap-south-1:
-      AMIID: ami-0ddbde802a7e63160
+      AMIID: ami-04867cf59347c8e81
     ap-southeast-1:
-      AMIID: ami-00aad785da98b1712
+      AMIID: ami-0de26bf8937cdf921
     ap-southeast-2:
-      AMIID: ami-0cb34c2908b4319f7
+      AMIID: ami-02080efb51fe24b8a
     ca-central-1:
-      AMIID: ami-0d4242490aedfb09d
+      AMIID: ami-068e6aa4f494a5d0e
     eu-central-1:
-      AMIID: ami-0e61fa0475e5cdf7d
+      AMIID: ami-031b5ed853799593d
     eu-north-1:
-      AMIID: ami-00206433c6d5ede13
+      AMIID: ami-02a6d02b42f7b0b14
     eu-west-1:
-      AMIID: ami-0b583f82e876e016c
+      AMIID: ami-0ef5543f95d9c4246
     eu-west-2:
-      AMIID: ami-04c030a301180ff5d
+      AMIID: ami-026ec79b16711578d
     eu-west-3:
-      AMIID: ami-0bf754104e8c1f644
+      AMIID: ami-011ae8e7954480a5a
     sa-east-1:
-      AMIID: ami-0451448694eaff49a
+      AMIID: ami-09a740be0e27b0dcd
     us-east-1:
-      AMIID: ami-0b4bd73825cba9663
+      AMIID: ami-04019e81c82c247d7
     us-east-2:
-      AMIID: ami-076cf0fb251ab32fd
+      AMIID: ami-082295c04d1f4d15c
     us-west-1:
-      AMIID: ami-0f9007b2c4b36c874
+      AMIID: ami-0005db29cbfad82f8
     us-west-2:
-      AMIID: ami-009a456dbbce26032
+      AMIID: ami-02dc3bc470163e687
   # Ubuntu 22.04 amd64 AMIs
   AMIRegionMapAmd64:
     ap-northeast-1:
-      AMIID: ami-005d4a1fabbe32291
+      AMIID: ami-05e3c6bb2bcdea2c1
     ap-northeast-2:
-      AMIID: ami-02c966ff90f11a0d4
+      AMIID: ami-0799d206da81476ff
     ap-northeast-3:
-      AMIID: ami-01e256415c3e7bc7d
+      AMIID: ami-00e894c4b1f80b2b1
     ap-south-1:
-      AMIID: ami-0824445bc4bd4e528
+      AMIID: ami-07821a8f5fcf9d174
     ap-southeast-1:
-      AMIID: ami-03d73333e3a64fd03
+      AMIID: ami-097a53d4bed8616ca
     ap-southeast-2:
-      AMIID: ami-01864d56111cfebcd
+      AMIID: ami-0b4e57c48d318cf89
     ca-central-1:
-      AMIID: ami-06b83968631539180
+      AMIID: ami-018e20a2829ac7b00
     eu-central-1:
-      AMIID: ami-0b3a21dbff1fffb4c
+      AMIID: ami-0694f5e1887341608
     eu-north-1:
-      AMIID: ami-04dd8a25f4efa9b82
+      AMIID: ami-098b99de25de09748
     eu-west-1:
-      AMIID: ami-02dcb5eb199a201cf
+      AMIID: ami-0c27dababad21df4e
     eu-west-2:
-      AMIID: ami-0e8cfa9c93340440d
+      AMIID: ami-0e8cbdf12059468e1
     eu-west-3:
-      AMIID: ami-0a9909ed8af648373
+      AMIID: ami-0285cc432acebd7d0
     sa-east-1:
-      AMIID: ami-0bd199448396e7b1c
+      AMIID: ami-0ec42101e86fd6d86
     us-east-1:
-      AMIID: ami-0647fb535573be346
+      AMIID: ami-03e07448995826175
     us-east-2:
-      AMIID: ami-076bd9cabcf9c4e85
+      AMIID: ami-0b70392bf366afea7
     us-west-1:
-      AMIID: ami-01f4a7fe4fd3ae852
+      AMIID: ami-0d1ad0fa198a82fdb
     us-west-2:
-      AMIID: ami-029cabbbaeee18042
+      AMIID: ami-086483c699a366543
 Outputs:
   Ec2InstanceId:
     Description: "EC2 instance ID"
